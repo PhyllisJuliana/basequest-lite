@@ -14,3 +14,5 @@ Required public values:
 ## GitHub
 
 The repository name should be `basequest-lite`.
+
+The project should be pushed from commits authored by the project owner.
