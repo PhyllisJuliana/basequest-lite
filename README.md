@@ -9,6 +9,12 @@ BaseQuest Lite is a lightweight Base Mini App for repeatable quest completions, 
 3. Run `npm install`.
 4. Run `npm run dev`.
 
+## Production
+
+Production is configured for Base mainnet.
+
+Contract: `0xd328D88BF4Cc32A698A3026Aa7Ee13243e0Edd98`
+
 ## Key files
 
 - Contract: `contracts/BaseQuestLite.sol`
