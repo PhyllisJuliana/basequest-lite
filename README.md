@@ -1,0 +1,22 @@
+# BaseQuest Lite
+
+BaseQuest Lite is a lightweight Base Mini App for repeatable quest completions, stamp collection, reward points, and referrals.
+
+## Local setup
+
+1. Copy `.env.example` to `.env.local`.
+2. Fill in `NEXT_PUBLIC_DATA_SUFFIX` after Base attribution encoding is available.
+3. Run `npm install`.
+4. Run `npm run dev`.
+
+## Key files
+
+- Contract: `contracts/BaseQuestLite.sol`
+- ABI: `lib/baseQuestLiteAbi.ts`
+- Wagmi config and connectors: `lib/wagmi.ts`
+- Main app UI: `app/page.tsx`
+- Base offchain attribution meta tag: `app/layout.tsx`
+
+## Deployment notes
+
+The app uses only OKX Wallet, MetaMask, and Coinbase Wallet connection buttons. Write calls pass the same ERC-8021 `dataSuffix` from `NEXT_PUBLIC_DATA_SUFFIX`.
