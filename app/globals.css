@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #fff8e8;
+  --ink: #19140f;
+  --muted: #6f6256;
+  --orange: #ff7a1a;
+  --mint: #baf7d0;
+  --sky: #b9e5ff;
+  --pink: #ffc7de;
+  --lemon: #ffe56e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(255, 229, 110, 0.35), transparent 28%),
+    linear-gradient(180deg, #fff8e8 0%, #fff2d9 100%);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.black-card {
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.stamp-edge {
+  background-image:
+    radial-gradient(circle at 8px 8px, transparent 6px, currentColor 6.5px),
+    radial-gradient(circle at calc(100% - 8px) 8px, transparent 6px, currentColor 6.5px),
+    radial-gradient(circle at 8px calc(100% - 8px), transparent 6px, currentColor 6.5px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), transparent 6px, currentColor 6.5px);
+}
