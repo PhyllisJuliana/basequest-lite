@@ -1,9 +1,11 @@
-import { coinbaseWallet, injected } from "wagmi/connectors";
-import { createConfig, http } from "wagmi";
+import { baseAccount, coinbaseWallet, injected } from "wagmi/connectors";
+import { cookieStorage, createConfig, createStorage, http } from "wagmi";
 import { base } from "wagmi/chains";
+import { Attribution } from "ox/erc8021";
 import type { EIP1193Provider } from "viem";
 
-export const dataSuffix = ((process.env.NEXT_PUBLIC_DATA_SUFFIX?.trim() || "0x") as `0x${string}`);
+export const builderCode = process.env.NEXT_PUBLIC_BUILDER_CODE?.trim() || "bc_exazbir2";
+export const dataSuffix = Attribution.toDataSuffix({ codes: [builderCode] }) as `0x${string}`;
 
 type WalletProvider = EIP1193Provider & {
   isOkxWallet?: true;
@@ -97,9 +99,19 @@ export const coinbaseConnector = coinbaseWallet({
   }
 });
 
+export const baseAccountConnector = baseAccount({
+  appName: "BaseQuest Lite",
+  preference: {
+    options: "all"
+  }
+});
+
 export const wagmiConfig = createConfig({
   chains: [base],
-  connectors: [okxConnector, metaMaskConnector, coinbaseConnector],
+  connectors: [okxConnector, metaMaskConnector, coinbaseConnector, baseAccountConnector],
+  storage: createStorage({
+    storage: cookieStorage
+  }),
   transports: {
     [base.id]: http()
   }

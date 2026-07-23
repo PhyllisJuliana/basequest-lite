@@ -3,7 +3,7 @@
 import { Check, Clipboard, Gift, Plus, Sparkles, Stamp, Trophy, Users } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Address, concatHex, encodeFunctionData, isAddress, zeroAddress } from "viem";
-import { useAccount, useReadContract, useReadContracts, useSendTransaction, useSwitchChain, useWaitForTransactionReceipt } from "wagmi";
+import { useAccount, useReadContract, useReadContracts, useSendCalls, useSendTransaction, useSwitchChain, useWaitForTransactionReceipt } from "wagmi";
 import { base } from "wagmi/chains";
 import { WalletPanel } from "@/components/WalletPanel";
 import { contractAddress, questAbi, Quest } from "@/lib/contract";
@@ -29,6 +29,7 @@ export default function Home() {
   const [recent, setRecent] = useState<string[]>([]);
   const [actionMessage, setActionMessage] = useState("");
   const { sendTransactionAsync, data: txHash, isPending } = useSendTransaction();
+  const { sendCallsAsync, isPending: isSendCallsPending } = useSendCalls();
   const { switchChainAsync } = useSwitchChain();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash });
 
@@ -143,7 +144,18 @@ export default function Home() {
   }, [isSuccess, refetchPerQuestReads, refetchQuestCount, refetchQuests, refetchRewardPoints, refetchTotalCompletions, refetchWalletCompletions]);
 
   async function sendAttributedTransaction(callData: `0x${string}`) {
-    const data = dataSuffix === "0x" ? callData : concatHex([callData, dataSuffix]);
+    try {
+      await sendCallsAsync({
+        calls: [{ to: contractAddress, data: callData }],
+        capabilities: { dataSuffix: { value: dataSuffix } },
+        chainId: base.id,
+        experimental_fallback: true
+      });
+      return;
+    } catch {
+      setActionMessage("Smart wallet attribution fallback in use.");
+    }
+    const data = concatHex([callData, dataSuffix]);
     return sendTransactionAsync({
       to: contractAddress,
       data,
@@ -188,7 +200,8 @@ export default function Home() {
     }
   }
 
-  const primaryLabel = !isConnected ? "Connect Wallet" : isPending || isConfirming ? "Completing..." : Number(completionByQuest.get(selectedQuest?.id.toString() || "0") || 0n) > 0 ? "Complete Again" : "Complete Quest";
+  const transactionPending = isPending || isSendCallsPending || isConfirming;
+  const primaryLabel = !isConnected ? "Connect Wallet" : transactionPending ? "Completing..." : Number(completionByQuest.get(selectedQuest?.id.toString() || "0") || 0n) > 0 ? "Complete Again" : "Complete Quest";
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 pb-24 pt-5 sm:px-6 lg:px-8">
@@ -298,7 +311,7 @@ export default function Home() {
               />
               <button
                 type="submit"
-                disabled={!isConnected || isPending || isConfirming || !title.trim()}
+                disabled={!isConnected || transactionPending || !title.trim()}
                 className="h-12 rounded-md border-2 border-[#19140f] bg-[#ff7a1a] px-4 font-black text-white shadow-[3px_3px_0_#19140f] disabled:opacity-50"
               >
                 Create
@@ -306,7 +319,7 @@ export default function Home() {
             </div>
             {actionMessage ? <p className="mt-3 rounded-md bg-[#ffe56e] px-3 py-2 text-sm font-bold">{actionMessage}</p> : null}
             <p className="mt-3 text-xs font-bold text-[#6f6256]">
-              Onchain attribution: {dataSuffix === "0x" ? "missing data suffix" : "data suffix enabled"}
+              Onchain attribution: data suffix enabled
             </p>
           </form>
         </section>
@@ -317,7 +330,7 @@ export default function Home() {
             <button
               type="button"
               onClick={completeSelectedQuest}
-              disabled={!isConnected || !selectedQuest || isPending || isConfirming}
+              disabled={!isConnected || !selectedQuest || transactionPending}
               className="mt-3 min-h-14 w-full rounded-md border-3 border-[#19140f] bg-[#ff7a1a] px-4 text-lg font-black text-white shadow-[4px_4px_0_#19140f] disabled:cursor-not-allowed disabled:opacity-55"
             >
               {primaryLabel}

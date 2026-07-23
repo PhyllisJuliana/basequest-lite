@@ -6,10 +6,6 @@ Offchain attribution is implemented directly in `app/layout.tsx` with:
 <meta name="base:app_id" content="6a61e5f9426d14cfbad57a5f" />
 ```
 
-Onchain attribution is routed through `lib/wagmi.ts` as `dataSuffix`, then passed to each write call.
+Onchain attribution is generated in `lib/wagmi.ts` with `Attribution.toDataSuffix({ codes: ["bc_exazbir2"] })`.
 
-If a final ERC-8021 suffix is provided later, set it as `NEXT_PUBLIC_DATA_SUFFIX`.
-
-The current placeholder suffix is `0x`.
-
-Replace it before final onchain attribution verification.
+Regular wallet transactions append the suffix directly to calldata. Smart wallet calls pass it through `wallet_sendCalls` capabilities and fall back to suffixed calldata.

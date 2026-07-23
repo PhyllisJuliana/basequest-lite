@@ -6,5 +6,6 @@ out
 *.log
 dist
 coverage
+tsconfig.tsbuildinfo
 
 .vercel
