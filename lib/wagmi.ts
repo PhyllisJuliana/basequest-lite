@@ -3,7 +3,7 @@ import { createConfig, http } from "wagmi";
 import { base } from "wagmi/chains";
 import type { EIP1193Provider } from "viem";
 
-export const dataSuffix = ((process.env.NEXT_PUBLIC_DATA_SUFFIX || "0x") as `0x${string}`);
+export const dataSuffix = ((process.env.NEXT_PUBLIC_DATA_SUFFIX?.trim() || "0x") as `0x${string}`);
 
 type WalletProvider = EIP1193Provider & {
   isOkxWallet?: true;

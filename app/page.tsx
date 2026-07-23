@@ -3,7 +3,8 @@
 import { Check, Clipboard, Gift, Plus, Sparkles, Stamp, Trophy, Users } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Address, isAddress, zeroAddress } from "viem";
-import { useAccount, useReadContract, useReadContracts, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { useAccount, useReadContract, useReadContracts, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { base } from "wagmi/chains";
 import { WalletPanel } from "@/components/WalletPanel";
 import { contractAddress, questAbi, Quest } from "@/lib/contract";
 import { dataSuffix } from "@/lib/wagmi";
@@ -21,12 +22,14 @@ function shortAddress(address?: string) {
 }
 
 export default function Home() {
-  const { address, isConnected } = useAccount();
+  const { address, chainId, isConnected } = useAccount();
   const [selectedQuestId, setSelectedQuestId] = useState<bigint>(1n);
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState("25");
   const [recent, setRecent] = useState<string[]>([]);
+  const [actionMessage, setActionMessage] = useState("");
   const { writeContractAsync, data: txHash, isPending } = useWriteContract();
+  const { switchChainAsync } = useSwitchChain();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash });
 
   const referrer = useMemo<Address>(() => {
@@ -129,6 +132,7 @@ export default function Home() {
 
   useEffect(() => {
     if (isSuccess) {
+      setActionMessage("Transaction confirmed.");
       refetchQuestCount();
       refetchQuests();
       refetchWalletCompletions();
@@ -140,28 +144,41 @@ export default function Home() {
 
   async function completeSelectedQuest() {
     if (!selectedQuest) return;
-    await writeContractAsync({
-      address: contractAddress,
-      abi: questAbi,
-      functionName: "completeQuest",
-      args: [selectedQuest.id, referrer],
-      dataSuffix
-    });
-    setRecent((items) => [`Completed ${selectedQuest.title}`, ...items].slice(0, 5));
+    try {
+      setActionMessage("");
+      if (chainId !== base.id) await switchChainAsync({ chainId: base.id });
+      await writeContractAsync({
+        address: contractAddress,
+        abi: questAbi,
+        functionName: "completeQuest",
+        args: [selectedQuest.id, referrer],
+        dataSuffix
+      });
+      setRecent((items) => [`Completed ${selectedQuest.title}`, ...items].slice(0, 5));
+    } catch (error) {
+      setActionMessage(error instanceof Error ? error.message : "Transaction failed.");
+    }
   }
 
   async function createQuest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsedPoints = BigInt(Math.max(1, Number(points || "1")));
-    await writeContractAsync({
-      address: contractAddress,
-      abi: questAbi,
-      functionName: "createQuest",
-      args: [title.trim(), parsedPoints],
-      dataSuffix
-    });
-    setRecent((items) => [`Created ${title.trim()}`, ...items].slice(0, 5));
-    setTitle("");
+    try {
+      setActionMessage("");
+      const nextTitle = title.trim();
+      const parsedPoints = BigInt(Math.max(1, Number(points || "1")));
+      if (chainId !== base.id) await switchChainAsync({ chainId: base.id });
+      await writeContractAsync({
+        address: contractAddress,
+        abi: questAbi,
+        functionName: "createQuest",
+        args: [nextTitle, parsedPoints],
+        dataSuffix
+      });
+      setRecent((items) => [`Created ${nextTitle}`, ...items].slice(0, 5));
+      setTitle("");
+    } catch (error) {
+      setActionMessage(error instanceof Error ? error.message : "Transaction failed.");
+    }
   }
 
   const primaryLabel = !isConnected ? "Connect Wallet" : isPending || isConfirming ? "Completing..." : Number(completionByQuest.get(selectedQuest?.id.toString() || "0") || 0n) > 0 ? "Complete Again" : "Complete Quest";
@@ -280,6 +297,7 @@ export default function Home() {
                 Create
               </button>
             </div>
+            {actionMessage ? <p className="mt-3 rounded-md bg-[#ffe56e] px-3 py-2 text-sm font-bold">{actionMessage}</p> : null}
           </form>
         </section>
 
