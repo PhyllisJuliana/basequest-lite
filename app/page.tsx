@@ -208,7 +208,7 @@ export default function Home() {
           <section id="quests" className="black-card rounded-lg bg-white p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="text-2xl font-black">Quest cards</h2>
-              <p className="rounded-full bg-[#fff8e8] px-3 py-1 text-sm font-black">{quests.length} live cards</p>
+              <p className="rounded-full bg-[#fff8e8] px-3 py-1 text-sm font-black">{quests.length} quest cards</p>
             </div>
             {contractAddress === zeroAddress ? (
               <div className="rounded-md border-2 border-dashed border-[#19140f] bg-[#ffe56e] p-4 font-bold">Add NEXT_PUBLIC_CONTRACT_ADDRESS after deploying the contract.</div>
