@@ -17,6 +17,10 @@ BaseQuest Lite is a lightweight Base Mini App for repeatable quest completions, 
 - Main app UI: `app/page.tsx`
 - Base offchain attribution meta tag: `app/layout.tsx`
 
+## Wallets
+
+The UI intentionally exposes only OKX Wallet, MetaMask, and Coinbase Wallet.
+
 ## Deployment notes
 
 The app uses only OKX Wallet, MetaMask, and Coinbase Wallet connection buttons. Write calls pass the same ERC-8021 `dataSuffix` from `NEXT_PUBLIC_DATA_SUFFIX`.
