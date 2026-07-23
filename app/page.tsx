@@ -2,8 +2,8 @@
 
 import { Check, Clipboard, Gift, Plus, Sparkles, Stamp, Trophy, Users } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Address, isAddress, zeroAddress } from "viem";
-import { useAccount, useReadContract, useReadContracts, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { Address, concatHex, encodeFunctionData, isAddress, zeroAddress } from "viem";
+import { useAccount, useReadContract, useReadContracts, useSendTransaction, useSwitchChain, useWaitForTransactionReceipt } from "wagmi";
 import { base } from "wagmi/chains";
 import { WalletPanel } from "@/components/WalletPanel";
 import { contractAddress, questAbi, Quest } from "@/lib/contract";
@@ -28,7 +28,7 @@ export default function Home() {
   const [points, setPoints] = useState("25");
   const [recent, setRecent] = useState<string[]>([]);
   const [actionMessage, setActionMessage] = useState("");
-  const { writeContractAsync, data: txHash, isPending } = useWriteContract();
+  const { sendTransactionAsync, data: txHash, isPending } = useSendTransaction();
   const { switchChainAsync } = useSwitchChain();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash });
 
@@ -142,18 +142,26 @@ export default function Home() {
     }
   }, [isSuccess, refetchPerQuestReads, refetchQuestCount, refetchQuests, refetchRewardPoints, refetchTotalCompletions, refetchWalletCompletions]);
 
+  async function sendAttributedTransaction(callData: `0x${string}`) {
+    const data = dataSuffix === "0x" ? callData : concatHex([callData, dataSuffix]);
+    return sendTransactionAsync({
+      to: contractAddress,
+      data,
+      value: 0n
+    });
+  }
+
   async function completeSelectedQuest() {
     if (!selectedQuest) return;
     try {
       setActionMessage("");
       if (chainId !== base.id) await switchChainAsync({ chainId: base.id });
-      await writeContractAsync({
-        address: contractAddress,
+      const callData = encodeFunctionData({
         abi: questAbi,
         functionName: "completeQuest",
-        args: [selectedQuest.id, referrer],
-        dataSuffix
+        args: [selectedQuest.id, referrer]
       });
+      await sendAttributedTransaction(callData);
       setRecent((items) => [`Completed ${selectedQuest.title}`, ...items].slice(0, 5));
     } catch (error) {
       setActionMessage(error instanceof Error ? error.message : "Transaction failed.");
@@ -167,13 +175,12 @@ export default function Home() {
       const nextTitle = title.trim();
       const parsedPoints = BigInt(Math.max(1, Number(points || "1")));
       if (chainId !== base.id) await switchChainAsync({ chainId: base.id });
-      await writeContractAsync({
-        address: contractAddress,
+      const callData = encodeFunctionData({
         abi: questAbi,
         functionName: "createQuest",
-        args: [nextTitle, parsedPoints],
-        dataSuffix
+        args: [nextTitle, parsedPoints]
       });
+      await sendAttributedTransaction(callData);
       setRecent((items) => [`Created ${nextTitle}`, ...items].slice(0, 5));
       setTitle("");
     } catch (error) {
@@ -298,6 +305,9 @@ export default function Home() {
               </button>
             </div>
             {actionMessage ? <p className="mt-3 rounded-md bg-[#ffe56e] px-3 py-2 text-sm font-bold">{actionMessage}</p> : null}
+            <p className="mt-3 text-xs font-bold text-[#6f6256]">
+              Onchain attribution: {dataSuffix === "0x" ? "missing data suffix" : "data suffix enabled"}
+            </p>
           </form>
         </section>
 
