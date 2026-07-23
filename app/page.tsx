@@ -147,7 +147,7 @@ export default function Home() {
       args: [selectedQuest.id, referrer],
       dataSuffix
     });
-    setRecent((items) => [`Completed ${selectedQuest.title}`, ...items].slice(0, 4));
+    setRecent((items) => [`Completed ${selectedQuest.title}`, ...items].slice(0, 5));
   }
 
   async function createQuest(event: FormEvent<HTMLFormElement>) {
@@ -160,7 +160,7 @@ export default function Home() {
       args: [title.trim(), parsedPoints],
       dataSuffix
     });
-    setRecent((items) => [`Created ${title.trim()}`, ...items].slice(0, 4));
+    setRecent((items) => [`Created ${title.trim()}`, ...items].slice(0, 5));
     setTitle("");
   }
 
