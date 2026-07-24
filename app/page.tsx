@@ -3,7 +3,7 @@
 import { Check, Clipboard, Gift, Plus, Sparkles, Stamp, Trophy, Users } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Address, concatHex, encodeFunctionData, isAddress, zeroAddress } from "viem";
-import { useAccount, useReadContract, useReadContracts, useSendCalls, useSendTransaction, useSwitchChain, useWaitForTransactionReceipt } from "wagmi";
+import { useAccount, useReadContract, useReadContracts, useSendTransaction, useSwitchChain, useWaitForTransactionReceipt } from "wagmi";
 import { base } from "wagmi/chains";
 import { WalletPanel } from "@/components/WalletPanel";
 import { contractAddress, questAbi, Quest } from "@/lib/contract";
@@ -22,14 +22,13 @@ function shortAddress(address?: string) {
 }
 
 export default function Home() {
-  const { address, chainId, connector, isConnected } = useAccount();
+  const { address, chainId, isConnected } = useAccount();
   const [selectedQuestId, setSelectedQuestId] = useState<bigint>(1n);
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState("25");
   const [recent, setRecent] = useState<string[]>([]);
   const [actionMessage, setActionMessage] = useState("");
   const { sendTransactionAsync, data: txHash, isPending } = useSendTransaction();
-  const { sendCallsAsync, isPending: isSendCallsPending } = useSendCalls();
   const { switchChainAsync } = useSwitchChain();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash });
 
@@ -145,23 +144,6 @@ export default function Home() {
 
   async function sendAttributedTransaction(callData: `0x${string}`) {
     const data = concatHex([callData, dataSuffix]);
-    const connectorId = connector?.id.toLowerCase() || "";
-    const prefersSmartCalls = connectorId.includes("base") || connectorId.includes("coinbase");
-
-    if (prefersSmartCalls) {
-      try {
-        await sendCallsAsync({
-          calls: [{ to: contractAddress, data }],
-          capabilities: { dataSuffix: { value: dataSuffix } },
-          chainId: base.id,
-          experimental_fallback: true
-        });
-        return;
-      } catch {
-        setActionMessage("Smart wallet attribution fallback in use.");
-      }
-    }
-
     return sendTransactionAsync({
       to: contractAddress,
       data,
@@ -206,7 +188,7 @@ export default function Home() {
     }
   }
 
-  const transactionPending = isPending || isSendCallsPending || isConfirming;
+  const transactionPending = isPending || isConfirming;
   const primaryLabel = !isConnected ? "Connect Wallet" : transactionPending ? "Completing..." : Number(completionByQuest.get(selectedQuest?.id.toString() || "0") || 0n) > 0 ? "Complete Again" : "Complete Quest";
 
   return (
@@ -325,7 +307,7 @@ export default function Home() {
             </div>
             {actionMessage ? <p className="mt-3 rounded-md bg-[#ffe56e] px-3 py-2 text-sm font-bold">{actionMessage}</p> : null}
             <p className="mt-3 text-xs font-bold text-[#6f6256]">
-              Onchain attribution: data suffix enabled
+              Onchain attribution: suffix enabled · v3 · ...{dataSuffix.slice(-10)}
             </p>
           </form>
         </section>
