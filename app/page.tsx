@@ -22,7 +22,7 @@ function shortAddress(address?: string) {
 }
 
 export default function Home() {
-  const { address, chainId, isConnected } = useAccount();
+  const { address, chainId, connector, isConnected } = useAccount();
   const [selectedQuestId, setSelectedQuestId] = useState<bigint>(1n);
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState("25");
@@ -144,18 +144,24 @@ export default function Home() {
   }, [isSuccess, refetchPerQuestReads, refetchQuestCount, refetchQuests, refetchRewardPoints, refetchTotalCompletions, refetchWalletCompletions]);
 
   async function sendAttributedTransaction(callData: `0x${string}`) {
-    try {
-      await sendCallsAsync({
-        calls: [{ to: contractAddress, data: callData }],
-        capabilities: { dataSuffix: { value: dataSuffix } },
-        chainId: base.id,
-        experimental_fallback: true
-      });
-      return;
-    } catch {
-      setActionMessage("Smart wallet attribution fallback in use.");
-    }
     const data = concatHex([callData, dataSuffix]);
+    const connectorId = connector?.id.toLowerCase() || "";
+    const prefersSmartCalls = connectorId.includes("base") || connectorId.includes("coinbase");
+
+    if (prefersSmartCalls) {
+      try {
+        await sendCallsAsync({
+          calls: [{ to: contractAddress, data }],
+          capabilities: { dataSuffix: { value: dataSuffix } },
+          chainId: base.id,
+          experimental_fallback: true
+        });
+        return;
+      } catch {
+        setActionMessage("Smart wallet attribution fallback in use.");
+      }
+    }
+
     return sendTransactionAsync({
       to: contractAddress,
       data,
